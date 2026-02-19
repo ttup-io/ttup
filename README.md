@@ -16,6 +16,11 @@
 
 ## 安装
 
+### 系统要求
+
+- Python 3.7+
+- 注意：部分依赖（FastAPI、uvicorn）需要 Python 3.8+
+
 ### 从 wheel 包安装
 
 ```bash
