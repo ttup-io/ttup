@@ -21,7 +21,6 @@ fi
 
 # 检测当前用户（如果未指定 SERVICE_USER）
 if [ -z "$SERVICE_USER" ]; then
-    # 如果是通过 sudo 运行，获取实际用户
     if [ -n "$SUDO_USER" ]; then
         SERVICE_USER="$SUDO_USER"
     else
@@ -41,10 +40,8 @@ POSSIBLE_PATHS=(
     "/home/$SERVICE_USER/.local/bin/ttup-server"
 )
 
-# 首先尝试 which 命令
 TTUP_SERVER_PATH=$(which ttup-server 2>/dev/null || echo "")
 
-# 如果 which 找不到，尝试常见路径
 if [ -z "$TTUP_SERVER_PATH" ]; then
     for path in "${POSSIBLE_PATHS[@]}"; do
         if [ -x "$path" ]; then
@@ -59,9 +56,6 @@ if [ -z "$TTUP_SERVER_PATH" ]; then
     echo ""
     echo "请确保已安装 ttup:"
     echo "  pip install ttup-1.9.0-py3-none-any.whl"
-    echo ""
-    echo "或手动指定路径:"
-    echo "  TTUP_SERVER_PATH=/path/to/ttup-server ./install.sh"
     exit 1
 fi
 
@@ -83,20 +77,6 @@ fi
 
 echo "用户目录: $SERVICE_HOME"
 
-# 查找 Python 解释器路径
-PYTHON_PATH=""
-if [ -x "$SERVICE_HOME/.local/bin/python3" ]; then
-    PYTHON_PATH="$SERVICE_HOME/.local/bin/python3"
-elif [ -x "/usr/bin/python3" ]; then
-    PYTHON_PATH="/usr/bin/python3"
-elif [ -x "/usr/local/bin/python3" ]; then
-    PYTHON_PATH="/usr/local/bin/python3"
-else
-    PYTHON_PATH="python3"
-fi
-
-echo "Python 路径: $PYTHON_PATH"
-
 # 设置上传目录参数
 DIR_OPTION=""
 if [ -n "$SERVICE_DIR" ]; then
@@ -110,11 +90,99 @@ fi
 IS_DOCKER=0
 if [ -f /.dockerenv ] || grep -q 'docker\|lxc' /proc/1/cgroup 2>/dev/null; then
     IS_DOCKER=1
-    echo "检测到 Docker 环境"
 fi
 
-# 创建 systemd 服务文件
+# 检查 systemd 是否可用
+SYSTEMD_AVAILABLE=0
+if pidof systemd > /dev/null 2>&1; then
+    SYSTEMD_AVAILABLE=1
+fi
+
 echo ""
+
+# Docker 环境且无 systemd
+if [ "$IS_DOCKER" = "1" ] && [ "$SYSTEMD_AVAILABLE" = "0" ]; then
+    echo "检测到 Docker 环境 (无 systemd)"
+    echo ""
+    echo "Docker 容器默认不运行 systemd，提供以下运行方式:"
+    echo ""
+    echo "=========================================="
+    echo "方式 1: 直接运行 (推荐)"
+    echo "=========================================="
+    echo ""
+    echo "  $TTUP_SERVER_PATH -p ${SERVICE_PORT}"
+    echo ""
+    echo "方式 2: 后台运行"
+    echo "=========================================="
+    echo ""
+    echo "  nohup $TTUP_SERVER_PATH -p ${SERVICE_PORT} > /var/log/ttup-server.log 2>&1 &"
+    echo ""
+    echo "方式 3: 创建启动脚本"
+    echo "=========================================="
+    
+    # 创建启动脚本
+    cat > /usr/local/bin/ttup-server-start << EOF
+#!/bin/bash
+# ttup-server 启动脚本
+
+# 检查是否已运行
+if pgrep -f "ttup-server" > /dev/null; then
+    echo "ttup-server 已在运行中"
+    exit 0
+fi
+
+echo "正在启动 ttup-server..."
+nohup ${TTUP_SERVER_PATH} -p ${SERVICE_PORT} ${DIR_OPTION} > /var/log/ttup-server.log 2>&1 &
+sleep 1
+
+if pgrep -f "ttup-server" > /dev/null; then
+    echo "ttup-server 启动成功!"
+    echo "访问地址: http://localhost:${SERVICE_PORT}"
+    echo "日志文件: /var/log/ttup-server.log"
+else
+    echo "ttup-server 启动失败，请查看日志:"
+    echo "  cat /var/log/ttup-server.log"
+fi
+EOF
+
+    chmod +x /usr/local/bin/ttup-server-start
+
+    # 创建停止脚本
+    cat > /usr/local/bin/ttup-server-stop << EOF
+#!/bin/bash
+# ttup-server 停止脚本
+
+echo "正在停止 ttup-server..."
+pkill -f "ttup-server" 2>/dev/null || true
+sleep 1
+
+if pgrep -f "ttup-server" > /dev/null; then
+    echo "ttup-server 停止失败"
+else
+    echo "ttup-server 已停止"
+fi
+EOF
+
+    chmod +x /usr/local/bin/ttup-server-stop
+
+    echo ""
+    echo "已创建管理脚本:"
+    echo "  启动服务: ttup-server-start"
+    echo "  停止服务: ttup-server-stop"
+    echo "  查看日志: cat /var/log/ttup-server.log"
+    echo ""
+    
+    # 询问是否立即启动
+    read -p "是否立即启动服务? [y/N] " -n 1 -r
+    echo ""
+    if [[ $REPLY =~ ^[Yy]$ ]]; then
+        ttup-server-start
+    fi
+    
+    exit 0
+fi
+
+# 正常 systemd 环境
 echo "正在创建 systemd 服务文件..."
 
 cat > /etc/systemd/system/${SERVICE_NAME}.service << EOF
@@ -161,7 +229,6 @@ echo "=========================================="
 echo "$SERVICE_NAME 服务已安装!"
 echo "=========================================="
 
-# 显示服务状态
 if systemctl is-active --quiet ${SERVICE_NAME}; then
     echo "状态: 运行中 ✓"
     echo ""
