@@ -72,7 +72,7 @@ def main(
         sys.exit(0)
 
     if show_version:
-        click.echo("ttup version 1.9.0")
+        click.echo("ttup version 2.0.0")
         sys.exit(0)
 
     # 如果没有文件名，显示服务端地址信息

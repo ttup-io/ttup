@@ -13,14 +13,13 @@
 - 🎲 **唯一ID** - 8位字符ID，避免文件名冲突
 - 📁 **任意格式** - 支持所有文件格式
 - 📡 **多方式上传** - 支持网页、命令行、curl 上传
-- ⚙️ **系统服务** - 支持 systemd 服务管理
 
 ## 安装
 
 ### 从 wheel 包安装
 
 ```bash
-pip install ttup-1.9.0-py3-none-any.whl
+pip install ttup-2.0.0-py3-none-any.whl
 ```
 
 ### 从源码安装
@@ -171,30 +170,6 @@ ttup -e 24h -n 5 bigfile.zip
   -h, --help           显示帮助信息
 ```
 
-## 系统服务管理
-
-### 安装为系统服务
-
-```bash
-sudo ./scripts/install.sh
-```
-
-安装后可使用 systemctl 管理：
-
-```bash
-systemctl status ttup-server   # 查看状态
-systemctl start ttup-server    # 启动服务
-systemctl stop ttup-server     # 停止服务
-systemctl restart ttup-server  # 重启服务
-journalctl -u ttup-server -f   # 查看日志
-```
-
-### 卸载系统服务
-
-```bash
-sudo ./scripts/uninstall.sh
-```
-
 ## API 接口
 
 | 方法     | 路径              | 描述     | 参数                                    |
@@ -210,13 +185,17 @@ sudo ./scripts/uninstall.sh
 ### 1. 安装
 
 ```bash
-pip install ttup-1.9.0-py3-none-any.whl
+pip install ttup-2.0.0-py3-none-any.whl
 ```
 
-### 2. 安装系统服务
+### 2. 启动服务
 
 ```bash
-sudo ./scripts/install.sh
+# 前台运行
+ttup-server
+
+# 后台运行
+nohup ttup-server > /var/log/ttup-server.log 2>&1 &
 ```
 
 ### 3. 配置 Nginx 反向代理 (可选)
@@ -278,9 +257,6 @@ ttup/
 │   ├── ttup_server.py   # FastAPI 服务端
 │   └── static/
 │       └── index.html   # 网页界面
-├── scripts/
-│   ├── install.sh       # 安装系统服务
-│   └── uninstall.sh     # 卸载系统服务
 ├── setup.py
 ├── MANIFEST.in
 ├── LICENSE

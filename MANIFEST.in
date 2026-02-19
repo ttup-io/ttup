@@ -2,6 +2,5 @@ include README.md
 include LICENSE
 recursive-include ttup *.py
 recursive-include ttup/static *
-recursive-include scripts *
 global-exclude __pycache__
 global-exclude *.py[co]
