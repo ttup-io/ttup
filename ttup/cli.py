@@ -13,9 +13,84 @@ import requests
 DEFAULT_SERVER = os.environ.get("TTUP_SERVER", "http://localhost:7888")
 
 
+def get_help_text(lang="cn"):
+    """获取帮助文本"""
+    if lang == "en":
+        return """
+ttup - Terminal File Upload Tool (Community Edition)
+
+USAGE:
+    ttup [OPTIONS] FILENAME
+
+OPTIONS:
+    -s, --server TEXT        Server address (default: from TTUP_SERVER env)
+    -e, --expires-in TEXT    Expiration time (e.g., 1h, 24h, 7d)
+    -n, --max-downloads INT  Maximum download count
+    -v, --verbose            Show detailed output
+    -V, --version            Show version
+    -h, --help [cn|en]       Show help (cn=Chinese, en=English)
+
+EXAMPLES:
+    ttup file.txt                        # Basic upload
+    ttup -e 1h file.pdf                  # Expires in 1 hour
+    ttup -n 3 document.doc               # Max 3 downloads
+    ttup -e 24h -n 5 bigfile.zip         # 24h or 5 downloads
+
+ENVIRONMENT:
+    TTUP_SERVER              Default server address
+
+API:
+    POST /upload             Upload file
+    GET  /file/{id}          Download file
+    GET  /info/{id}          Get file info
+    DELETE /file/{id}        Delete file
+
+More info: https://codeberg.org/ttup/ttup
+"""
+    else:
+        return """
+ttup - 终端文件上传工具 (社区版)
+
+用法:
+    ttup [选项] 文件名
+
+选项:
+    -s, --server TEXT        服务端地址 (默认从 TTUP_SERVER 环境变量读取)
+    -e, --expires-in TEXT    文件过期时间 (如 1h, 24h, 7d)
+    -n, --max-downloads INT  最大下载次数
+    -v, --verbose            显示详细输出
+    -V, --version            显示版本号
+    -h, --help [cn|en]       显示帮助 (cn=中文, en=英文)
+
+示例:
+    ttup file.txt                        # 基本上传
+    ttup -e 1h file.pdf                  # 1小时后过期
+    ttup -n 3 document.doc               # 只能下载3次
+    ttup -e 24h -n 5 bigfile.zip         # 24小时或下载5次后失效
+
+环境变量:
+    TTUP_SERVER              默认服务端地址
+
+API 接口:
+    POST /upload             上传文件
+    GET  /file/{id}          下载文件
+    GET  /info/{id}          获取文件信息
+    DELETE /file/{id}        删除文件
+
+更多信息: https://codeberg.org/ttup/ttup
+"""
+
+
 @click.command(add_help_option=False)
 @click.argument("filename", type=click.Path(exists=True), required=False)
-@click.option("-h", "--help", "show_help", is_flag=True, help="显示帮助信息")
+@click.option(
+    "-h",
+    "--help",
+    "help_lang",
+    default=None,
+    flag_value="cn",
+    help="显示帮助信息 (cn/en)",
+)
 @click.option(
     "-s",
     "--server",
@@ -42,33 +117,21 @@ DEFAULT_SERVER = os.environ.get("TTUP_SERVER", "http://localhost:7888")
 @click.option("-V", "--version", "show_version", is_flag=True, help="显示版本号")
 def main(
     filename: str,
+    help_lang: str,
     server_url: str,
     expires_in: str,
     max_downloads: int,
     verbose: bool,
-    show_help: bool,
     show_version: bool,
 ):
-    """
-    ttup - 终端文件上传工具 (社区版)
+    """ttup - 终端文件上传工具 (社区版)"""
 
-    上传文件到云端服务器，并返回可访问的下载链接。
-
-    使用示例:
-
-        ttup 文件名.txt
-
-        ttup -e 1h file.pdf              # 1小时后过期
-
-        ttup -n 3 document.doc           # 只能下载3次
-
-        ttup -e 24h -n 5 bigfile.zip    # 24小时或下载5次后失效
-
-        TTUP_SERVER=http://your-server:7888 ttup file.pdf
-    """
-
-    if show_help:
-        click.echo(main.get_help(click.Context(main)))
+    # 显示帮助
+    if help_lang is not None:
+        lang = help_lang.lower() if help_lang else "cn"
+        if lang not in ("cn", "en"):
+            lang = "cn"
+        click.echo(get_help_text(lang))
         sys.exit(0)
 
     if show_version:

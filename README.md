@@ -186,11 +186,31 @@ curl -O http://localhost:7888/file/abc12345
   -n, --max-downloads INT  最大下载次数
   -v, --verbose            详细输出
   -V, --version            显示版本
-  -h, --help               显示帮助
+  -h, --help [cn|en]       显示帮助 (默认中文，en=英文)
 
 环境变量:
   TTUP_SERVER              默认服务端地址
 ```
+
+<details>
+<summary>🌐 English Help</summary>
+
+```
+USAGE: ttup [OPTIONS] FILENAME
+
+OPTIONS:
+  -s, --server TEXT        Server address (default: from TTUP_SERVER env)
+  -e, --expires-in TEXT    Expiration time (e.g., 1h, 24h, 7d)
+  -n, --max-downloads INT  Maximum download count
+  -v, --verbose            Show detailed output
+  -V, --version            Show version
+  -h, --help [cn|en]       Show help (cn=Chinese, en=English)
+
+ENVIRONMENT:
+  TTUP_SERVER              Default server address
+```
+
+</details>
 
 ### 服务端命令 (ttup-server)
 
@@ -202,8 +222,24 @@ curl -O http://localhost:7888/file/abc12345
   -H, --host TEXT      地址 (默认: 0.0.0.0)
   -d, --dir TEXT       目录 (默认: ~/.ttup/uploads)
   -V, --version        显示版本
-  -h, --help           显示帮助
+  -h, --help [cn|en]   显示帮助 (默认中文，en=英文)
 ```
+
+<details>
+<summary>🌐 English Help</summary>
+
+```
+USAGE: ttup-server [OPTIONS]
+
+OPTIONS:
+  -p, --port INTEGER   Server port (default: 7888)
+  -H, --host TEXT      Bind address (default: 0.0.0.0)
+  -d, --dir TEXT       Upload directory (default: ~/.ttup/uploads)
+  -V, --version        Show version
+  -h, --help [cn|en]   Show help (cn=Chinese, en=English)
+```
+
+</details>
 
 ### 使用示例
 
