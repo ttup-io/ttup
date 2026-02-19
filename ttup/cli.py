@@ -11,6 +11,7 @@ import requests
 
 
 DEFAULT_SERVER = os.environ.get("TTUP_SERVER", "http://localhost:7888")
+DEFAULT_API_KEY = os.environ.get("TTUP_API_KEY", None)
 
 
 @click.command(add_help_option=False)
@@ -28,7 +29,7 @@ DEFAULT_SERVER = os.environ.get("TTUP_SERVER", "http://localhost:7888")
     "--api-key",
     "api_key",
     default=None,
-    help="API Key (会员版服务端需要)",
+    help="API Key (默认从 TTUP_API_KEY 环境变量读取)",
 )
 @click.option(
     "-e",
@@ -72,7 +73,10 @@ def main(
 
         ttup -e 24h -n 5 bigfile.zip    # 24小时或下载5次后失效
 
-        TTUP_SERVER=http://your-server:7888 ttup file.pdf
+        # 使用环境变量
+        export TTUP_SERVER=http://your-server:7888
+        export TTUP_API_KEY=your-api-key
+        ttup file.pdf
     """
 
     if show_help:
@@ -83,13 +87,17 @@ def main(
         click.echo("ttup version 2.0.0")
         sys.exit(0)
 
-    # 如果没有文件名，显示服务端地址信息
+    # 如果没有文件名，显示服务端地址和 API Key 信息
     if not filename:
         server = server_url or DEFAULT_SERVER
+        key = api_key or DEFAULT_API_KEY
         click.echo(f"当前服务端地址: {server}")
+        if key:
+            click.echo(f"当前 API Key: {key}")
         sys.exit(0)
 
     server = server_url or DEFAULT_SERVER
+    key = api_key or DEFAULT_API_KEY
 
     # 自动添加协议前缀
     if not server.startswith("http://") and not server.startswith("https://"):
@@ -106,8 +114,8 @@ def main(
         click.echo(f"服务端: {server}")
         click.echo(f"文件名: {filename_only}")
         click.echo(f"文件大小: {file_size} bytes")
-        if api_key:
-            click.echo(f"API Key: {api_key}")
+        if key:
+            click.echo(f"API Key: {key}")
         if expires_in:
             click.echo(f"过期时间: {expires_in}")
         if max_downloads:
@@ -117,8 +125,8 @@ def main(
 
     try:
         headers = {}
-        if api_key:
-            headers["X-API-Key"] = api_key
+        if key:
+            headers["X-API-Key"] = key
 
         with open(filename, "rb") as f:
             files = {"file": (filename_only, f)}
