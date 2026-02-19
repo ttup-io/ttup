@@ -6,8 +6,8 @@ __pycache__/
 *.pyc
 uploads/
 temp/
-*.pyc
 .pytest_cache/
 venv/
 .venv/
 cf/
+docs/
