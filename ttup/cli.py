@@ -24,6 +24,13 @@ DEFAULT_SERVER = os.environ.get("TTUP_SERVER", "http://localhost:7888")
     help="服务端地址 (默认从 TTUP_SERVER 环境变量读取)",
 )
 @click.option(
+    "-k",
+    "--api-key",
+    "api_key",
+    default=None,
+    help="API Key (会员版服务端需要)",
+)
+@click.option(
     "-e",
     "--expires-in",
     "expires_in",
@@ -43,6 +50,7 @@ DEFAULT_SERVER = os.environ.get("TTUP_SERVER", "http://localhost:7888")
 def main(
     filename: str,
     server_url: str,
+    api_key: str,
     expires_in: str,
     max_downloads: int,
     verbose: bool,
@@ -98,6 +106,8 @@ def main(
         click.echo(f"服务端: {server}")
         click.echo(f"文件名: {filename_only}")
         click.echo(f"文件大小: {file_size} bytes")
+        if api_key:
+            click.echo(f"API Key: {api_key}")
         if expires_in:
             click.echo(f"过期时间: {expires_in}")
         if max_downloads:
@@ -106,6 +116,10 @@ def main(
         click.echo(f"正在上传: {filename_only} ...", nl=False)
 
     try:
+        headers = {}
+        if api_key:
+            headers["X-API-Key"] = api_key
+
         with open(filename, "rb") as f:
             files = {"file": (filename_only, f)}
             data = {}
@@ -116,10 +130,16 @@ def main(
 
             if data:
                 response = requests.post(
-                    f"{server}/upload", files=files, data=data, timeout=300
+                    f"{server}/upload",
+                    files=files,
+                    data=data,
+                    headers=headers,
+                    timeout=300,
                 )
             else:
-                response = requests.post(f"{server}/upload", files=files, timeout=300)
+                response = requests.post(
+                    f"{server}/upload", files=files, headers=headers, timeout=300
+                )
 
         if response.status_code == 200:
             result = response.json()
