@@ -215,13 +215,30 @@ curl -F "file=@test.txt" \
 
 ## 🚢 生产部署
 
-### 后台运行
+### 方式一：Cloudflare Workers（推荐）
+
+无需服务器，免费部署到 Cloudflare：
+
+```bash
+cd cf
+npm install
+npx wrangler login
+npx wrangler kv:namespace create TTUP_KV
+# 更新 wrangler.toml 中的 KV ID
+npm run deploy
+```
+
+详见 [cf/README.md](cf/README.md)
+
+### 方式二：自有服务器
+
+#### 后台运行
 
 ```bash
 nohup ttup-server > /var/log/ttup.log 2>&1 &
 ```
 
-### Nginx 反向代理
+#### Nginx 反向代理
 
 ```nginx
 server {
@@ -236,7 +253,7 @@ server {
 }
 ```
 
-### 开放端口
+#### 开放端口
 
 ```bash
 sudo ufw allow 7888/tcp
@@ -248,12 +265,17 @@ sudo ufw allow 7888/tcp
 
 ```
 ttup/
-├── ttup/
-│   ├── __main__.py      # 服务端入口
-│   ├── cli.py           # 客户端
-│   ├── ttup_server.py   # FastAPI 服务
+├── ttup/                  # Python 服务端
+│   ├── __main__.py        # 服务端入口
+│   ├── cli.py             # 客户端
+│   ├── ttup_server.py     # FastAPI 服务
 │   └── static/
-│       └── index.html   # 网页界面
+│       └── index.html     # 网页界面
+├── cf/                    # Cloudflare Workers 部署
+│   ├── src/
+│   │   └── index.ts       # Worker 代码
+│   ├── package.json
+│   └── wrangler.toml
 ├── setup.py
 ├── LICENSE
 └── README.md
