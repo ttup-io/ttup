@@ -125,23 +125,45 @@ if [ "$IS_DOCKER" = "1" ] && [ "$SYSTEMD_AVAILABLE" = "0" ]; then
 #!/bin/bash
 # ttup-server 启动脚本
 
-# 检查是否已运行
-if pgrep -f "ttup-server" > /dev/null; then
-    echo "ttup-server 已在运行中"
-    exit 0
+PID_FILE="/var/run/ttup-server.pid"
+LOG_FILE="/var/log/ttup-server.log"
+TTUP_CMD="${TTUP_SERVER_PATH}"
+TTUP_PORT="${SERVICE_PORT}"
+TTUP_DIR="${DIR_OPTION}"
+
+# 检查是否已运行（检查 pid 文件和进程）
+if [ -f "\$PID_FILE" ]; then
+    OLD_PID=\$(cat "\$PID_FILE")
+    if kill -0 "\$OLD_PID" 2>/dev/null; then
+        echo "ttup-server 已在运行中 (PID: \$OLD_PID)"
+        exit 0
+    else
+        rm -f "\$PID_FILE"
+    fi
 fi
 
 echo "正在启动 ttup-server..."
-nohup ${TTUP_SERVER_PATH} -p ${SERVICE_PORT} ${DIR_OPTION} > /var/log/ttup-server.log 2>&1 &
-sleep 1
 
-if pgrep -f "ttup-server" > /dev/null; then
-    echo "ttup-server 启动成功!"
-    echo "访问地址: http://localhost:${SERVICE_PORT}"
-    echo "日志文件: /var/log/ttup-server.log"
+# 启动服务
+nohup \$TTUP_CMD -p \$TTUP_PORT \$TTUP_DIR > "\$LOG_FILE" 2>&1 &
+NEW_PID=\$!
+
+# 保存 pid
+echo \$NEW_PID > "\$PID_FILE"
+
+# 等待启动
+sleep 2
+
+# 检查是否成功
+if kill -0 \$NEW_PID 2>/dev/null; then
+    echo "ttup-server 启动成功! (PID: \$NEW_PID)"
+    echo "访问地址: http://localhost:\${TTUP_PORT}"
+    echo "日志文件: \$LOG_FILE"
 else
     echo "ttup-server 启动失败，请查看日志:"
-    echo "  cat /var/log/ttup-server.log"
+    echo "  cat \$LOG_FILE"
+    rm -f "\$PID_FILE"
+    exit 1
 fi
 EOF
 
@@ -152,25 +174,61 @@ EOF
 #!/bin/bash
 # ttup-server 停止脚本
 
-echo "正在停止 ttup-server..."
-pkill -f "ttup-server" 2>/dev/null || true
-sleep 1
+PID_FILE="/var/run/ttup-server.pid"
 
-if pgrep -f "ttup-server" > /dev/null; then
-    echo "ttup-server 停止失败"
+echo "正在停止 ttup-server..."
+
+if [ -f "\$PID_FILE" ]; then
+    PID=\$(cat "\$PID_FILE")
+    if kill -0 "\$PID" 2>/dev/null; then
+        kill "\$PID"
+        sleep 1
+        if kill -0 "\$PID" 2>/dev/null; then
+            kill -9 "\$PID"
+        fi
+    fi
+    rm -f "\$PID_FILE"
 else
-    echo "ttup-server 已停止"
+    # 如果没有 pid 文件，尝试通过进程名查找
+    pkill -f "ttup-server" 2>/dev/null || true
 fi
+
+echo "ttup-server 已停止"
 EOF
 
     chmod +x /usr/local/bin/ttup-server-stop
+
+    # 创建状态检查脚本
+    cat > /usr/local/bin/ttup-server-status << EOF
+#!/bin/bash
+# ttup-server 状态检查脚本
+
+PID_FILE="/var/run/ttup-server.pid"
+
+if [ -f "\$PID_FILE" ]; then
+    PID=\$(cat "\$PID_FILE")
+    if kill -0 "\$PID" 2>/dev/null; then
+        echo "ttup-server 正在运行 (PID: \$PID)"
+        exit 0
+    fi
+fi
+
+echo "ttup-server 未运行"
+exit 1
+EOF
+
+    chmod +x /usr/local/bin/ttup-server-status
 
     echo ""
     echo "已创建管理脚本:"
     echo "  启动服务: ttup-server-start"
     echo "  停止服务: ttup-server-stop"
+    echo "  查看状态: ttup-server-status"
     echo "  查看日志: cat /var/log/ttup-server.log"
     echo ""
+    
+    # 清理旧的假进程状态
+    rm -f /var/run/ttup-server.pid
     
     # 询问是否立即启动
     read -p "是否立即启动服务? [y/N] " -n 1 -r

@@ -25,11 +25,26 @@ fi
 
 echo "正在卸载 $SERVICE_NAME 服务..."
 
-# 停止服务
-if systemctl is-active --quiet ${SERVICE_NAME}; then
+# 停止服务 (systemd)
+if systemctl is-active --quiet ${SERVICE_NAME} 2>/dev/null; then
     echo "停止服务..."
     systemctl stop ${SERVICE_NAME}
 fi
+
+# 停止 Docker 环境的进程
+if [ -f /var/run/ttup-server.pid ]; then
+    PID=$(cat /var/run/ttup-server.pid)
+    if kill -0 "$PID" 2>/dev/null; then
+        echo "停止进程 (PID: $PID)..."
+        kill "$PID" 2>/dev/null || true
+    fi
+    rm -f /var/run/ttup-server.pid
+fi
+
+# 删除管理脚本
+rm -f /usr/local/bin/ttup-server-start
+rm -f /usr/local/bin/ttup-server-stop
+rm -f /usr/local/bin/ttup-server-status
 
 # 禁用服务
 if systemctl is-enabled --quiet ${SERVICE_NAME} 2>/dev/null; then
