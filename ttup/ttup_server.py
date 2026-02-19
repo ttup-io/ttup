@@ -18,6 +18,50 @@ app = FastAPI(
     title="ttup 文件上传服务", description="终端文件上传工具的服务端", version="1.1.0"
 )
 
+
+def cleanup_expired_files():
+    """清理过期文件和达到下载限制的文件"""
+    if not os.path.exists(METADATA_FILE):
+        return
+
+    metadata = load_metadata()
+    files_to_delete = []
+
+    for file_id, file_meta in metadata.items():
+        should_delete = False
+
+        # 检查是否过期
+        if file_meta.get("expires_at"):
+            try:
+                expires_at_dt = datetime.datetime.fromisoformat(file_meta["expires_at"])
+                if datetime.datetime.now() > expires_at_dt:
+                    should_delete = True
+            except (ValueError, TypeError):
+                pass
+
+        # 检查下载次数是否已用完
+        if file_meta.get("max_downloads") is not None:
+            download_count = file_meta.get("download_count", 0)
+            if download_count >= file_meta["max_downloads"]:
+                should_delete = True
+
+        if should_delete:
+            files_to_delete.append(file_id)
+
+    # 删除过期或已达限制的文件
+    for file_id in files_to_delete:
+        delete_file_with_metadata(file_id)
+
+    if files_to_delete:
+        print(f"已清理 {len(files_to_delete)} 个过期/失效文件")
+
+
+@app.on_event("startup")
+async def startup_event():
+    """服务器启动时清理过期文件"""
+    cleanup_expired_files()
+
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -26,7 +70,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-UPLOAD_DIR = os.environ.get("TTUP_UPLOAD_DIR", "uploads")
+UPLOAD_DIR = os.environ.get("TTUP_UPLOAD_DIR", os.path.expanduser("~/.ttup/uploads"))
 METADATA_FILE = os.path.join(UPLOAD_DIR, "metadata.json")
 
 DEFAULT_EXPIRES_IN = None

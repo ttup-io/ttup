@@ -352,22 +352,6 @@
             </div>
             
             <button class="btn" id="downloadBtn">获取文件</button>
-            
-            <div class="loading" id="loading">
-                <div class="spinner"></div>
-                <p>正在获取文件...</p>
-            </div>
-            
-            <div class="error" id="error"></div>
-            
-            <div class="file-info" id="fileInfo">
-                <h3>文件信息</h3>
-                <p>文件名: <span id="infoFilename"></span></p>
-                <p>文件大小: <span id="infoSize"></span></p>
-                <p>剩余下载次数: <span id="infoDownloads"></span></p>
-                <p>过期时间: <span id="infoExpiry"></span></p>
-                <a class="download-btn" id="downloadLink" href="#">下载文件</a>
-            </div>
         </div>
     </div>
     
@@ -473,7 +457,7 @@
             });
         });
         
-        // Download
+        // Download - validate first then download
         const codeInput = document.getElementById('codeInput');
         const downloadBtn = document.getElementById('downloadBtn');
         
@@ -486,10 +470,9 @@
             
             document.getElementById('loading').classList.add('show');
             document.getElementById('error').classList.remove('show');
-            document.getElementById('fileInfo').classList.remove('show');
             
             try {
-                // First get file info
+                // First validate the code exists
                 const infoResponse = await fetch(`${SERVER}/info/${code}`);
                 
                 if (!infoResponse.ok) {
@@ -497,17 +480,8 @@
                     throw new Error(err.detail || '文件不存在');
                 }
                 
-                const info = await infoResponse.json();
-                
-                document.getElementById('infoFilename').textContent = info.filename || code;
-                document.getElementById('infoSize').textContent = formatSize(info.size);
-                document.getElementById('infoDownloads').textContent = 
-                    info.max_downloads ? `${info.max_downloads - info.download_count} / ${info.max_downloads}` : '不限';
-                document.getElementById('infoExpiry').textContent = 
-                    info.expires_at ? new Date(info.expires_at).toLocaleString() : '永不过期';
-                document.getElementById('downloadLink').href = `${SERVER}/file/${code}`;
-                
-                document.getElementById('fileInfo').classList.add('show');
+                // If valid, redirect to download
+                window.location.href = `${SERVER}/file/${code}`;
             } catch (err) {
                 showError(err.message);
             }

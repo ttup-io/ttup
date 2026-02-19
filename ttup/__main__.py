@@ -17,7 +17,11 @@ from ttup.ttup_server import app
 @click.option("-p", "--port", default=7888, help="服务端口 (默认: 7888)")
 @click.option("-H", "--host", default="0.0.0.0", help="绑定地址 (默认: 0.0.0.0)")
 @click.option(
-    "-d", "--dir", "upload_dir", default="uploads", help="上传目录 (默认: uploads)"
+    "-d",
+    "--dir",
+    "upload_dir",
+    default=os.path.expanduser("~/.ttup/uploads"),
+    help="上传目录 (默认: ~/.ttup/uploads)",
 )
 @click.option("-v", "-V", "--version", "version", is_flag=True, help="显示版本号")
 @click.option("-h", "--help", "show_help", is_flag=True, help="显示帮助信息")
