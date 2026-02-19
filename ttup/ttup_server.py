@@ -10,6 +10,7 @@ import json
 import datetime
 import random
 import string
+from typing import Optional
 from fastapi import FastAPI, UploadFile, File, HTTPException, Form, Request
 from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
@@ -144,7 +145,7 @@ def save_metadata(metadata):
         json.dump(metadata, f, ensure_ascii=False, indent=2)
 
 
-def parse_expires_in(expires_in: str) -> datetime.datetime | None:
+def parse_expires_in(expires_in: str) -> Optional[datetime.datetime]:
     """
     解析过期时间字符串
     支持格式: 1s(秒), 1m(分), 1h(小时), 1d(天), 1w(周)
@@ -180,7 +181,7 @@ def parse_expires_in(expires_in: str) -> datetime.datetime | None:
     )
 
 
-def find_file_by_id(file_id: str) -> str | None:
+def find_file_by_id(file_id: str) -> Optional[str]:
     """根据文件ID查找实际文件路径"""
     for filename in os.listdir(UPLOAD_DIR):
         if filename.startswith(file_id):
@@ -224,8 +225,8 @@ async def health():
 async def upload_file(
     request: Request,
     file: UploadFile = File(...),
-    expires_in: str | None = Form(default=None),
-    max_downloads: int | None = Form(default=None),
+    expires_in: Optional[str] = Form(default=None),
+    max_downloads: Optional[int] = Form(default=None),
 ):
     """
     上传文件接口
