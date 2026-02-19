@@ -8,7 +8,7 @@ from setuptools import setup, find_packages
 
 setup(
     name="ttup",
-    version="1.8.0",
+    version="1.9.0",
     description="终端文件上传工具 - 支持网页版和命令行上传",
     long_description=open("README.md", "r", encoding="utf-8").read()
     if os.path.exists("README.md")

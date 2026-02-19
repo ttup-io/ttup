@@ -39,7 +39,7 @@ def main(
         return
 
     if version:
-        click.echo("ttup-server version 1.8.0")
+        click.echo("ttup-server version 1.9.0")
         return
 
     os.environ["TTUP_UPLOAD_DIR"] = upload_dir
@@ -47,7 +47,7 @@ def main(
     os.makedirs(upload_dir, exist_ok=True)
 
     print("=" * 50)
-    print("ttup 文件上传服务 v1.8.0")
+    print("ttup 文件上传服务 v1.9.0")
     print("=" * 50)
     print(f"上传目录: {os.path.abspath(upload_dir)}")
     print(f"监听地址: http://{host}:{port}")
