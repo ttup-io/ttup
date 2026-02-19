@@ -83,6 +83,10 @@ def main(
 
     server = server_url or DEFAULT_SERVER
 
+    # 自动添加协议前缀
+    if not server.startswith("http://") and not server.startswith("https://"):
+        server = "https://" + server
+
     if not os.path.isfile(filename):
         click.echo(f"错误: 文件不存在: {filename}", err=True)
         sys.exit(1)
