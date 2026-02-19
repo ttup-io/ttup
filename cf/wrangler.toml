@@ -2,12 +2,9 @@ name = "ttup"
 main = "src/index.ts"
 compatibility_date = "2024-01-01"
 
-[site]
-bucket = "./src/static"
-
 [[kv_namespaces]]
 binding = "TTUP_KV"
-id = "your-kv-namespace-id"
+id = "4ded7f4d7b534515a0cf44a09a37d278"
 
 [vars]
 ENVIRONMENT = "production"

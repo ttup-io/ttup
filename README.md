@@ -1,305 +1,287 @@
-<div align="center">
+# ttup - 终端文件上传工具
 
-# 🚀 ttup
+一个简单实用的终端命令行文件上传工具，支持网页版和命令行客户端，可将文件上传到服务器并获取可下载链接。
 
-**简单高效的终端文件上传工具**
+## 功能特性
 
-[![Python Version](https://img.shields.io/badge/python-3.8%2B-blue.svg)](https://www.python.org/downloads/)
-[![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-2.0.0-orange.svg)](https://codeberg.org/ttup/ttup)
+- 🖥️ **网页版** - 浏览器直接访问，拖拽上传
+- 📟 **命令行客户端** - 终端快速上传
+- 🔗 **完整链接** - 上传后返回完整下载链接（显示服务器真实IP）
+- ⏰ **过期时间** - 支持设置文件过期时间 (1h, 24h, 7d 等)
+- 🔢 **下载次数** - 支持设置下载次数限制 (阅后即焚)
+- 🎲 **唯一ID** - 8位字符ID，避免文件名冲突
+- 📁 **任意格式** - 支持所有文件格式
+- 📡 **多方式上传** - 支持网页、命令行、curl 上传
 
-一款轻量级的文件传输工具，支持网页端和命令行，让文件分享变得简单快捷。
+## 目录结构
 
-[快速开始](#-快速开始) • [功能特性](#-功能特性) • [安装](#-安装) • [使用文档](#-使用文档)
+```
+ttup/
+├── ttup_server.py      # 服务端代码 (FastAPI)
+├── static/
+│   └── index.html    # 网页版界面
+├── ttup/
+│   ├── __init__.py   # 包初始化
+│   └── cli.py        # 客户端命令行工具
+├── setup.py           # pip 安装配置
+├── ttup.py           # 客户端启动脚本
+├── uploads/          # 上传文件存储目录
+│   └── metadata.json # 文件元数据
+└── README.md         # 说明文档
+```
 
-</div>
+## 快速开始
 
----
-
-## ✨ 功能特性
-
-<table>
-<tr>
-<td width="50%">
-
-### 🖥️ 多端支持
-- **网页版** - 拖拽上传，简洁美观
-- **命令行** - 终端快速操作
-- **curl** - 脚本友好接口
-
-</td>
-<td width="50%">
-
-### 🔒 安全可控
-- **过期时间** - 1s/1m/1h/1d/1w
-- **下载限制** - 阅后即焚模式
-- **自动清理** - 过期文件自动删除
-
-</td>
-</tr>
-<tr>
-<td width="50%">
-
-### 🎯 简洁高效
-- **8位取件码** - 简单易记
-- **真实IP链接** - 无需配置
-- **零依赖服务** - 开箱即用
-
-</td>
-<td width="50%">
-
-### 📦 开箱即用
-- **单文件部署** - 无需数据库
-- **跨平台** - Linux/macOS/Windows
-- **Python 3.8+** - 广泛兼容
-
-</td>
-</tr>
-</table>
-
----
-
-## 📦 安装
-
-### 方式一：Wheel 包安装（推荐）
+### 1. 安装依赖
 
 ```bash
-pip install ttup-2.0.0-py3-none-any.whl
+pip install fastapi uvicorn[standard] python-multipart click requests
 ```
 
-### 方式二：源码安装
+### 2. 启动服务端
 
 ```bash
-git clone https://codeberg.org/ttup/ttup.git
-cd ttup
-pip install -e .
+python ttup_server.py
 ```
 
-<details>
-<summary>📋 系统要求</summary>
+服务端默认监听 `http://0.0.0.0:7888`
 
-- Python 3.8 或更高版本
-- 无需额外数据库
-- 支持所有主流操作系统
+### 3. 使用方式
 
-</details>
+#### 🌐 网页版 (推荐)
 
----
+在浏览器中打开: `http://your-server-ip:7888/`
 
-## 🚀 快速开始
+- **发送文件**: 拖拽文件到上传区域，可设置过期时间和下载次数
+- **接收文件**: 输入8位取件码获取文件
 
-### 1️⃣ 启动服务端
+#### 📟 命令行客户端
 
 ```bash
-ttup-server
+# 基本用法
+python ttup.py 文件名.txt
+
+# 指定服务端
+python ttup.py -s http://192.168.1.100:7888 bigfile.zip
+
+# 或设置环境变量
+export TTUP_SERVER=http://your-server:7888
+python ttup.py file.pdf
 ```
 
-```
-==================================================
-ttup 文件上传服务 v2.0.0
-==================================================
-上传目录: /home/user/.ttup/uploads
-监听地址: http://0.0.0.0:7888
-==================================================
-访问 http://localhost:7888 使用网页版
-==================================================
-```
-
-### 2️⃣ 上传文件
-
-**网页版** → 浏览器打开 `http://localhost:7888`
-
-**命令行** → 
-```bash
-ttup document.pdf
-```
-
-**curl** →
-```bash
-curl -F "file=@document.pdf" http://localhost:7888/upload
-```
-
-### 3️⃣ 下载文件
+#### 📡 curl 上传
 
 ```bash
-# 命令行下载
-curl -O http://localhost:7888/file/abc12345
+# 基本上传
+curl -F "file=@文件名" http://localhost:7888/upload
 
-# 或直接浏览器打开链接
+# 带过期时间 (1小时)
+curl -F "file=@文件" -F "expires_in=1h" http://localhost:7888/upload
+
+# 带下载次数限制 (只能下载3次)
+curl -F "file=@文件" -F "max_downloads=3" http://localhost:7888/upload
+
+# 组合使用
+curl -F "file=@文件" -F "expires_in=24h" -F "max_downloads=5" http://localhost:7888/upload
 ```
 
----
-
-## 📖 使用文档
-
-### 客户端命令 (ttup)
-
-```
-用法: ttup [OPTIONS] FILENAME
-
-选项:
-  -s, --server TEXT        服务端地址
-  -e, --expires-in TEXT    过期时间 (1h, 24h, 7d)
-  -n, --max-downloads INT  最大下载次数
-  -v, --verbose            详细输出
-  -V, --version            显示版本
-  -h, --help               显示帮助
-```
-
-### 服务端命令 (ttup-server)
-
-```
-用法: ttup-server [OPTIONS]
-
-选项:
-  -p, --port INTEGER   端口 (默认: 7888)
-  -H, --host TEXT      地址 (默认: 0.0.0.0)
-  -d, --dir TEXT       目录 (默认: ~/.ttup/uploads)
-  -V, --version        显示版本
-  -h, --help           显示帮助
-```
-
-### 使用示例
-
-| 场景 | 命令 |
-|------|------|
-| 基本上传 | `ttup file.pdf` |
-| 1小时后过期 | `ttup -e 1h file.pdf` |
-| 只能下载3次 | `ttup -n 3 file.pdf` |
-| 阅后即焚 | `ttup -n 1 secret.txt` |
-| 组合使用 | `ttup -e 24h -n 5 file.zip` |
-
-### 过期时间格式
-
-| 参数 | 说明 | 示例 |
-|------|------|------|
-| `1s` | 1秒 | 临时分享 |
-| `1m` | 1分钟 | 短期分享 |
-| `1h` | 1小时 | 常用 |
-| `24h` | 24小时 | 一天有效 |
-| `7d` | 7天 | 一周有效 |
-| `1w` | 1周 | 长期分享 |
-
----
-
-## 🌐 API 接口
-
-| 方法 | 路径 | 说明 |
-|------|------|------|
-| `POST` | `/upload` | 上传文件 |
-| `GET` | `/file/{id}` | 下载文件 |
-| `GET` | `/info/{id}` | 文件信息 |
-| `DELETE` | `/file/{id}` | 删除文件 |
-| `GET` | `/health` | 健康检查 |
-
-### 上传示例
-
-```bash
-curl -F "file=@test.txt" \
-     -F "expires_in=24h" \
-     -F "max_downloads=5" \
-     http://localhost:7888/upload
-```
+返回示例:
 
 ```json
 {
   "file_id": "abc12345",
-  "filename": "test.txt",
-  "url": "http://192.168.1.100:7888/file/abc12345",
-  "expires_at": "2026-02-20T10:00:00",
-  "max_downloads": 5
+  "filename": "document.pdf",
+  "ext": ".pdf",
+  "size": 1024000,
+  "expires_at": "2026-02-19T10:30:00",
+  "max_downloads": 5,
+  "url": "http://192.168.1.100:7888/file/abc12345"
 }
 ```
 
----
+> 注意: 返回的 `url` 会自动显示服务器的真实IP地址，而非 `localhost` 或 `127.0.0.1`
 
-## 🚢 生产部署
+## 高级功能
 
-### 方式一：Cloudflare Workers（推荐）
+### 设置过期时间
 
-无需服务器，免费部署到 Cloudflare：
-
-```bash
-cd cf
-npm install
-npx wrangler login
-npx wrangler kv:namespace create TTUP_KV
-# 更新 wrangler.toml 中的 KV ID
-npm run deploy
-```
-
-详见 [cf/README.md](cf/README.md)
-
-### 方式二：自有服务器
-
-#### 后台运行
+| 参数    | 说明   | 示例   |
+| ----- | ---- | ---- |
+| `1s`  | 1秒   | 临时分享 |
+| `1m`  | 1分钟  |      |
+| `1h`  | 1小时  | 短期分享 |
+| `24h` | 24小时 |      |
+| `7d`  | 7天   | 长期分享 |
+| `30d` | 30天  |      |
+| `1w`  | 1周   |      |
 
 ```bash
-nohup ttup-server > /var/log/ttup.log 2>&1 &
+# 1小时后过期
+python ttup.py -e 1h file.pdf
+
+# 7天后过期
+python ttup.py -e 7d document.doc
 ```
 
-#### Nginx 反向代理
+### 设置下载次数
+
+```bash
+# 只能下载 3 次
+python ttup.py -n 3 secret.txt
+
+# 阅后即焚 (只能下载 1 次)
+python ttup.py -n 1 sensitive.pdf
+```
+
+### 组合使用
+
+```bash
+# 24小时或下载5次后失效
+python ttup.py -e 24h -n 5 bigfile.zip
+```
+
+## 命令行参数
+
+```
+用法: ttup.py [OPTIONS] FILENAME
+
+选项:
+  -s, --server TEXT     服务端地址 (默认从 TTUP_SERVER 环境变量读取)
+  -e, --expires-in TEXT 文件过期时间，如 1h(1小时), 24h(24小时), 7d(7天)
+  -n, --max-downloads INTEGER  最大下载次数
+  -v, --verbose         显示详细输出
+  --version             显示版本
+```
+
+## API 接口
+
+| 方法     | 路径              | 描述     | 参数                                    |
+| ------ | --------------- | ------ | ------------------------------------- |
+| POST   | /upload         | 上传文件   | `file`, `expires_in`, `max_downloads` |
+| GET    | /file/{file_id} | 下载文件   |                                       |
+| GET    | /info/{file_id} | 获取文件信息 |                                       |
+| DELETE | /file/{file_id} | 删除文件   |                                       |
+| GET    | /health         | 健康检查   |                                       |
+
+## 部署到云服务器
+
+### 1. 服务器要求
+
+- Python 3.7+
+- 能够运行 FastAPI 应用
+- 有稳定的公网 IP 或域名
+
+### 2. 部署步骤
+
+#### 步骤 1: 上传代码
+
+```bash
+# 使用 git
+git clone <your-repo>
+cd ttup
+
+# 或直接上传
+scp -r ./ttup user@your-server:/path/to/ttup
+```
+
+#### 步骤 2: 安装依赖
+
+```bash
+pip install fastapi uvicorn[standard] python-multipart
+```
+
+#### 步骤 3: 配置 systemd 服务
+
+创建 `/etc/systemd/system/ttup.service`:
+
+```ini
+[Unit]
+Description=ttup file upload service
+After=network.target
+
+[Service]
+User=www-data
+Group=www-data
+WorkingDirectory=/path/to/ttup
+ExecStart=/usr/bin/python3 /path/to/ttup/ttup_server.py
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+```
+
+启动服务:
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable ttup
+sudo systemctl start ttup
+```
+
+#### 步骤 4: 配置 Nginx 反向代理
 
 ```nginx
 server {
     listen 80;
     server_name your-domain.com;
-    
+
     location / {
         proxy_pass http://127.0.0.1:7888;
         proxy_set_header Host $host;
-        client_max_body_size 100M;
+        proxy_set_header X-Real-IP $remote_addr;
     }
+
+    client_max_body_size 100M;
 }
 ```
 
-#### 开放端口
+#### 步骤 5: 开放端口
 
 ```bash
+sudo ufw allow 80/tcp
 sudo ufw allow 7888/tcp
 ```
 
----
+### 3. HTTPS 配置 (生产环境)
 
-## 📁 项目结构
+```bash
+# 安装 certbot
+sudo apt install certbot python3-certbot-nginx
 
-```
-ttup/
-├── ttup/                  # Python 服务端
-│   ├── __main__.py        # 服务端入口
-│   ├── cli.py             # 客户端
-│   ├── ttup_server.py     # FastAPI 服务
-│   └── static/
-│       └── index.html     # 网页界面
-├── cf/                    # Cloudflare Workers 部署
-│   ├── src/
-│   │   └── index.ts       # Worker 代码
-│   ├── package.json
-│   └── wrangler.toml
-├── setup.py
-├── LICENSE
-└── README.md
+# 获取证书
+sudo certbot -d your-domain.com --nginx --agree-tos --email your-email@example.com
 ```
 
----
+## 监控和维护
 
-## 📜 许可证
+```bash
+# 查看状态
+sudo systemctl status ttup
 
-[MIT License](LICENSE)
+# 查看日志
+sudo journalctl -u ttup -f
 
----
+# 重启服务
+sudo systemctl restart ttup
+```
 
-## 🔗 相关链接
+## 使用示例
 
-- **项目主页**: https://codeberg.org/ttup/ttup
-- **问题反馈**: https://codeberg.org/ttup/ttup/issues
+```bash
+# 客户端上传
+$ python ttup.py document.pdf
+正在上传: document.pdf ...
+上传成功!
+下载链接: http://192.168.1.100:7888/file/abc12345
 
----
+# curl 上传
+$ curl -F "file=@test.txt" http://localhost:7888/upload
+{"file_id":"xyz98765","filename":"test.txt","url":"http://192.168.1.100:7888/file/xyz98765",...}
 
-<div align="center">
+# 下载文件
+$ curl -O http://192.168.1.100:7888/file/abc12345
+```
 
-**如果觉得有用，请给个 ⭐ Star 支持一下！**
+## 许可证
 
-Made with ❤️ by ttup
-
-</div>
+MIT License
