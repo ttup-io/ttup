@@ -9,44 +9,39 @@
 - 🔗 **完整链接** - 上传后返回完整下载链接（显示服务器真实IP）
 - ⏰ **过期时间** - 支持设置文件过期时间 (1h, 24h, 7d 等)
 - 🔢 **下载次数** - 支持设置下载次数限制 (阅后即焚)
+- 🗑️ **自动清理** - 过期或达下载限制的文件自动删除
 - 🎲 **唯一ID** - 8位字符ID，避免文件名冲突
 - 📁 **任意格式** - 支持所有文件格式
 - 📡 **多方式上传** - 支持网页、命令行、curl 上传
+- ⚙️ **系统服务** - 支持 systemd 服务管理
 
-## 目录结构
+## 安装
 
+### 从 wheel 包安装
+
+```bash
+pip install ttup-1.9.0-py3-none-any.whl
 ```
-ttup/
-├── ttup_server.py      # 服务端代码 (FastAPI)
-├── static/
-│   └── index.html    # 网页版界面
-├── ttup/
-│   ├── __init__.py   # 包初始化
-│   └── cli.py        # 客户端命令行工具
-├── setup.py           # pip 安装配置
-├── ttup.py           # 客户端启动脚本
-├── uploads/          # 上传文件存储目录
-│   └── metadata.json # 文件元数据
-└── README.md         # 说明文档
+
+### 从源码安装
+
+```bash
+git clone https://codeberg.org/ttup/ttup.git
+cd ttup
+pip install -e .
 ```
 
 ## 快速开始
 
-### 1. 安装依赖
+### 1. 启动服务端
 
 ```bash
-pip install fastapi uvicorn[standard] python-multipart click requests
+ttup-server
 ```
 
-### 2. 启动服务端
+服务端默认监听 `http://0.0.0.0:7888`，上传目录为 `~/.ttup/uploads`
 
-```bash
-python ttup_server.py
-```
-
-服务端默认监听 `http://0.0.0.0:7888`
-
-### 3. 使用方式
+### 2. 使用方式
 
 #### 🌐 网页版 (推荐)
 
@@ -59,14 +54,14 @@ python ttup_server.py
 
 ```bash
 # 基本用法
-python ttup.py 文件名.txt
+ttup 文件名.txt
 
 # 指定服务端
-python ttup.py -s http://192.168.1.100:7888 bigfile.zip
+ttup -s http://192.168.1.100:7888 bigfile.zip
 
 # 或设置环境变量
 export TTUP_SERVER=http://your-server:7888
-python ttup.py file.pdf
+ttup file.pdf
 ```
 
 #### 📡 curl 上传
@@ -117,40 +112,87 @@ curl -F "file=@文件" -F "expires_in=24h" -F "max_downloads=5" http://localhost
 
 ```bash
 # 1小时后过期
-python ttup.py -e 1h file.pdf
+ttup -e 1h file.pdf
 
 # 7天后过期
-python ttup.py -e 7d document.doc
+ttup -e 7d document.doc
 ```
 
 ### 设置下载次数
 
 ```bash
 # 只能下载 3 次
-python ttup.py -n 3 secret.txt
+ttup -n 3 secret.txt
 
 # 阅后即焚 (只能下载 1 次)
-python ttup.py -n 1 sensitive.pdf
+ttup -n 1 sensitive.pdf
 ```
 
 ### 组合使用
 
 ```bash
 # 24小时或下载5次后失效
-python ttup.py -e 24h -n 5 bigfile.zip
+ttup -e 24h -n 5 bigfile.zip
 ```
+
+### 自动清理
+
+服务端会自动清理以下文件：
+- **过期文件**: 到达过期时间后自动删除
+- **达限文件**: 下载次数达到限制后自动删除
+- **启动清理**: 服务启动时自动清理所有过期/失效文件
 
 ## 命令行参数
 
+### ttup (客户端)
+
 ```
-用法: ttup.py [OPTIONS] FILENAME
+用法: ttup [OPTIONS] FILENAME
 
 选项:
-  -s, --server TEXT     服务端地址 (默认从 TTUP_SERVER 环境变量读取)
-  -e, --expires-in TEXT 文件过期时间，如 1h(1小时), 24h(24小时), 7d(7天)
-  -n, --max-downloads INTEGER  最大下载次数
-  -v, --verbose         显示详细输出
-  --version             显示版本
+  -s, --server TEXT        服务端地址 (默认从 TTUP_SERVER 环境变量读取)
+  -e, --expires-in TEXT    文件过期时间，如 1h, 24h, 7d
+  -n, --max-downloads INT  最大下载次数
+  -v, --verbose            显示详细输出
+  -V, --version            显示版本号
+  -h, --help               显示帮助信息
+```
+
+### ttup-server (服务端)
+
+```
+用法: ttup-server [OPTIONS]
+
+选项:
+  -p, --port INTEGER   服务端口 (默认: 7888)
+  -H, --host TEXT      绑定地址 (默认: 0.0.0.0)
+  -d, --dir TEXT       上传目录 (默认: ~/.ttup/uploads)
+  -V, --version        显示版本号
+  -h, --help           显示帮助信息
+```
+
+## 系统服务管理
+
+### 安装为系统服务
+
+```bash
+sudo ./scripts/install.sh
+```
+
+安装后可使用 systemctl 管理：
+
+```bash
+systemctl status ttup-server   # 查看状态
+systemctl start ttup-server    # 启动服务
+systemctl stop ttup-server     # 停止服务
+systemctl restart ttup-server  # 重启服务
+journalctl -u ttup-server -f   # 查看日志
+```
+
+### 卸载系统服务
+
+```bash
+sudo ./scripts/uninstall.sh
 ```
 
 ## API 接口
@@ -165,60 +207,19 @@ python ttup.py -e 24h -n 5 bigfile.zip
 
 ## 部署到云服务器
 
-### 1. 服务器要求
-
-- Python 3.7+
-- 能够运行 FastAPI 应用
-- 有稳定的公网 IP 或域名
-
-### 2. 部署步骤
-
-#### 步骤 1: 上传代码
+### 1. 安装
 
 ```bash
-# 使用 git
-git clone <your-repo>
-cd ttup
-
-# 或直接上传
-scp -r ./ttup user@your-server:/path/to/ttup
+pip install ttup-1.9.0-py3-none-any.whl
 ```
 
-#### 步骤 2: 安装依赖
+### 2. 安装系统服务
 
 ```bash
-pip install fastapi uvicorn[standard] python-multipart
+sudo ./scripts/install.sh
 ```
 
-#### 步骤 3: 配置 systemd 服务
-
-创建 `/etc/systemd/system/ttup.service`:
-
-```ini
-[Unit]
-Description=ttup file upload service
-After=network.target
-
-[Service]
-User=www-data
-Group=www-data
-WorkingDirectory=/path/to/ttup
-ExecStart=/usr/bin/python3 /path/to/ttup/ttup_server.py
-Restart=always
-
-[Install]
-WantedBy=multi-user.target
-```
-
-启动服务:
-
-```bash
-sudo systemctl daemon-reload
-sudo systemctl enable ttup
-sudo systemctl start ttup
-```
-
-#### 步骤 4: 配置 Nginx 反向代理
+### 3. 配置 Nginx 反向代理 (可选)
 
 ```nginx
 server {
@@ -235,41 +236,25 @@ server {
 }
 ```
 
-#### 步骤 5: 开放端口
+### 4. 开放端口
 
 ```bash
 sudo ufw allow 80/tcp
 sudo ufw allow 7888/tcp
 ```
 
-### 3. HTTPS 配置 (生产环境)
+### 5. HTTPS 配置 (生产环境)
 
 ```bash
-# 安装 certbot
 sudo apt install certbot python3-certbot-nginx
-
-# 获取证书
 sudo certbot -d your-domain.com --nginx --agree-tos --email your-email@example.com
-```
-
-## 监控和维护
-
-```bash
-# 查看状态
-sudo systemctl status ttup
-
-# 查看日志
-sudo journalctl -u ttup -f
-
-# 重启服务
-sudo systemctl restart ttup
 ```
 
 ## 使用示例
 
 ```bash
 # 客户端上传
-$ python ttup.py document.pdf
+$ ttup document.pdf
 正在上传: document.pdf ...
 上传成功!
 下载链接: http://192.168.1.100:7888/file/abc12345
@@ -282,6 +267,30 @@ $ curl -F "file=@test.txt" http://localhost:7888/upload
 $ curl -O http://192.168.1.100:7888/file/abc12345
 ```
 
+## 项目结构
+
+```
+ttup/
+├── ttup/
+│   ├── __init__.py
+│   ├── __main__.py      # ttup-server 入口
+│   ├── cli.py           # ttup 客户端
+│   ├── ttup_server.py   # FastAPI 服务端
+│   └── static/
+│       └── index.html   # 网页界面
+├── scripts/
+│   ├── install.sh       # 安装系统服务
+│   └── uninstall.sh     # 卸载系统服务
+├── setup.py
+├── MANIFEST.in
+├── LICENSE
+└── README.md
+```
+
 ## 许可证
 
 MIT License
+
+## 主页
+
+https://codeberg.org/ttup/ttup
