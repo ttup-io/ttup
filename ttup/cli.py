@@ -11,6 +11,7 @@ import requests
 
 
 DEFAULT_SERVER = os.environ.get("TTUP_SERVER", "http://localhost:7888")
+DEFAULT_API_KEY = os.environ.get("TTUP_API_KEY", None)
 
 
 def get_help_text(lang="cn"):
@@ -87,6 +88,7 @@ ttup - 终端文件上传工具
 )
 @click.option("-v", "--verbose", is_flag=True, help="显示详细输出")
 @click.option("-V", "--version", "show_version", is_flag=True, help="显示版本号")
+@click.option("-k", "--api-key", "api_key", default=None, hidden=True)
 def main(
     filename: str,
     help_lang: str,
@@ -95,6 +97,7 @@ def main(
     max_downloads: int,
     verbose: bool,
     show_version: bool,
+    api_key: str,
 ):
     """ttup - 终端文件上传工具"""
 
@@ -117,6 +120,7 @@ def main(
         sys.exit(0)
 
     server = server_url or DEFAULT_SERVER
+    key = api_key or DEFAULT_API_KEY
 
     # 自动添加协议前缀
     if not server.startswith("http://") and not server.startswith("https://"):
@@ -141,6 +145,10 @@ def main(
         click.echo(f"正在上传: {filename_only} ...", nl=False)
 
     try:
+        headers = {}
+        if key:
+            headers["X-API-Key"] = key
+
         with open(filename, "rb") as f:
             files = {"file": (filename_only, f)}
             data = {}
@@ -151,10 +159,16 @@ def main(
 
             if data:
                 response = requests.post(
-                    f"{server}/upload", files=files, data=data, timeout=300
+                    f"{server}/upload",
+                    files=files,
+                    data=data,
+                    headers=headers,
+                    timeout=300,
                 )
             else:
-                response = requests.post(f"{server}/upload", files=files, timeout=300)
+                response = requests.post(
+                    f"{server}/upload", files=files, headers=headers, timeout=300
+                )
 
         if response.status_code == 200:
             result = response.json()
