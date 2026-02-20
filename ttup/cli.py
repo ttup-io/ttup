@@ -30,12 +30,6 @@ OPTIONS:
     -V, --version            Show version
     -h, --help [cn|en]       Show help (cn=Chinese, en=English)
 
-EXAMPLES:
-    ttup file.txt                        # Basic upload
-    ttup -e 1h file.pdf                  # Expires in 1 hour
-    ttup -n 3 document.doc               # Max 3 downloads
-    ttup -e 24h -n 5 bigfile.zip         # 24h or 5 downloads
-
 ENVIRONMENT:
     TTUP_SERVER              Default server address
 """
@@ -53,12 +47,6 @@ ttup - 终端文件上传工具
     -v, --verbose            显示详细输出
     -V, --version            显示版本号
     -h, --help [cn|en]       显示帮助 (cn=中文, en=英文)
-
-示例:
-    ttup file.txt                        # 基本上传
-    ttup -e 1h file.pdf                  # 1小时后过期
-    ttup -n 3 document.doc               # 只能下载3次
-    ttup -e 24h -n 5 bigfile.zip         # 24小时或下载5次后失效
 
 环境变量:
     TTUP_SERVER              默认服务端地址
@@ -119,7 +107,7 @@ def main(
         sys.exit(0)
 
     if show_version:
-        click.echo("ttup version 2.0.0")
+        click.echo("ttup version 2.1.0")
         sys.exit(0)
 
     # 如果没有文件名，显示服务端地址信息

@@ -6,7 +6,7 @@
 
 [![Python Version](https://img.shields.io/badge/python-3.8%2B-blue?style=flat-square)](https://www.python.org/downloads/)
 [![License](https://img.shields.io/badge/license-MIT-green?style=flat-square)](LICENSE)
-[![Version](https://img.shields.io/badge/version-2.0.0-orange?style=flat-square)](https://codeberg.org/ttup/ttup)
+[![Version](https://img.shields.io/badge/version-2.1.0-orange?style=flat-square)](https://codeberg.org/ttup/ttup)
 [![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20macOS%20%7C%20Windows-lightgrey?style=flat-square)]()
 
 一款轻量级的文件传输工具，支持网页端和命令行，让文件分享变得简单快捷。
@@ -83,7 +83,7 @@ ttup 是一个**开箱即用**的文件传输工具，无需复杂的配置，�
 
 ```bash
 # 下载最新的 wheel 包
-pip install ttup-2.0.0-py3-none-any.whl
+pip install ttup-2.1.0-py3-none-any.whl
 ```
 
 ### 方式二：源码安装
@@ -118,7 +118,7 @@ ttup-server
 
 ```
 ==================================================
-ttup 文件上传服务 v2.0.0
+ttup 文件上传服务 v2.1.0
 ==================================================
 上传目录: /home/user/.ttup/uploads
 监听地址: http://0.0.0.0:7888
@@ -409,8 +409,13 @@ ttup/
 
 ## 📝 更新日志
 
+### v2.1.0 (2026-02-20)
+- ✨ 添加中英文双语帮助支持
+- ✨ 优化帮助文本，移除冗余信息
+- 🐛 修复多项问题
+
 ### v2.0.0 (2026-02-19)
-- 🎉 社区版首次发布
+- 🎉 首次发布
 - ✅ 基础文件上传/下载功能
 - ✅ 过期时间支持
 - ✅ 下载次数限制
