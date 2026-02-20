@@ -17,7 +17,7 @@ def get_help_text(lang="cn"):
     """获取帮助文本"""
     if lang == "en":
         return """
-ttup - Terminal File Upload Tool (Community Edition)
+ttup - Terminal File Upload Tool
 
 USAGE:
     ttup [OPTIONS] FILENAME
@@ -38,18 +38,10 @@ EXAMPLES:
 
 ENVIRONMENT:
     TTUP_SERVER              Default server address
-
-API:
-    POST /upload             Upload file
-    GET  /file/{id}          Download file
-    GET  /info/{id}          Get file info
-    DELETE /file/{id}        Delete file
-
-More info: https://codeberg.org/ttup/ttup
 """
     else:
         return """
-ttup - 终端文件上传工具 (社区版)
+ttup - 终端文件上传工具
 
 用法:
     ttup [选项] 文件名
@@ -70,14 +62,6 @@ ttup - 终端文件上传工具 (社区版)
 
 环境变量:
     TTUP_SERVER              默认服务端地址
-
-API 接口:
-    POST /upload             上传文件
-    GET  /file/{id}          下载文件
-    GET  /info/{id}          获取文件信息
-    DELETE /file/{id}        删除文件
-
-更多信息: https://codeberg.org/ttup/ttup
 """
 
 
@@ -124,7 +108,7 @@ def main(
     verbose: bool,
     show_version: bool,
 ):
-    """ttup - 终端文件上传工具 (社区版)"""
+    """ttup - 终端文件上传工具"""
 
     # 显示帮助
     if help_lang is not None:
@@ -135,7 +119,7 @@ def main(
         sys.exit(0)
 
     if show_version:
-        click.echo("ttup version 2.0.0 (社区版)")
+        click.echo("ttup version 2.0.0")
         sys.exit(0)
 
     # 如果没有文件名，显示服务端地址信息

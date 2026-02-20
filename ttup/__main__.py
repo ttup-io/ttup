@@ -17,7 +17,7 @@ def get_server_help_text(lang="cn"):
     """获取服务端帮助文本"""
     if lang == "en":
         return """
-ttup-server - File Upload Server (Community Edition)
+ttup-server - File Upload Server
 
 USAGE:
     ttup-server [OPTIONS]
@@ -37,12 +37,10 @@ EXAMPLES:
 
 ENVIRONMENT:
     TTUP_UPLOAD_DIR         Upload directory (can be set via -d)
-
-More info: https://codeberg.org/ttup/ttup
 """
     else:
         return """
-ttup-server - 文件上传服务 (社区版)
+ttup-server - 文件上传服务
 
 用法:
     ttup-server [选项]
@@ -62,8 +60,6 @@ ttup-server - 文件上传服务 (社区版)
 
 环境变量:
     TTUP_UPLOAD_DIR         上传目录 (可通过 -d 设置)
-
-更多信息: https://codeberg.org/ttup/ttup
 """
 
 
@@ -104,7 +100,7 @@ def main(
         return
 
     if version:
-        click.echo("ttup-server version 2.0.0 (社区版)")
+        click.echo("ttup-server version 2.0.0")
         return
 
     os.environ["TTUP_UPLOAD_DIR"] = upload_dir
@@ -112,7 +108,7 @@ def main(
     os.makedirs(upload_dir, exist_ok=True)
 
     print("=" * 50)
-    print("ttup 文件上传服务 v2.0.0 (社区版)")
+    print("ttup 文件上传服务 v2.0.0")
     print("=" * 50)
     print(f"上传目录: {os.path.abspath(upload_dir)}")
     print(f"监听地址: http://{host}:{port}")
